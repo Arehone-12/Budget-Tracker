@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Budget Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root{
+      --bg1:#e9ffe9; --bg2:#ffffff;
+      --accent:#2e8b57; --accent2:#006400;
+      --card:rgba(255,255,255,0.9);
+    }
+    html,body{
+      margin:0; height:100%;
+      font-family: Calibri, Impact, sans-serif;
+      background: linear-gradient(135deg,var(--bg1),var(--bg2));
+      overflow:hidden;
+      color:#0b274e;
+    }
+    .shape{
+      position:fixed; border-radius:50%;
+      background: radial-gradient(circle at 30% 30%, rgba(0,100,0,0.25), rgba(0,80,0,0.15));
+      animation: drift linear infinite;
+      pointer-events:none;
+    }
+    @keyframes drift{
+      0%{ transform:translateY(0) translateX(0) scale(1); opacity:.7;}
+      50%{ transform:translateY(-40px) translateX(20px) scale(1.05); opacity:1;}
+      100%{ transform:translateY(0) translateX(0) scale(1); opacity:.7;}
+    }
+    header{
+      position:relative; z-index:2;
+      padding:12px 16px; text-align:center;
+      background: var(--card);
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+    h1{ margin:0; font-weight:normal; font-size:26px; color:#006400;}
+    .app{
+      position:relative; z-index:2;
+      max-width:800px; margin:20px auto; padding:20px;
+      background: var(--card); border-radius:16px;
+      box-shadow:0 12px 28px rgba(0,0,0,.18);
+    }
+    .form{
+      display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;
+    }
+    .form input,.form select,.form button{
+      padding:8px; border:none; border-radius:10px;
+      font-family: Calibri, Impact, sans-serif;
+      background: rgba(255,255,255,.9); color:#0b274e;
+    }
+    .form button{
+      background: var(--accent); color:#fff; cursor:pointer;
+      transition:.25s;
+    }
+    .form button:hover{ background:var(--accent2); transform:translateY(-1px);}
+    .summary{
+      display:flex; justify-content:space-around; margin-bottom:16px; flex-wrap:wrap; gap:10px;
+    }
+    .summary-card{
+      flex:1; min-width:200px;
+      background:rgba(255,255,255,.8); padding:12px; border-radius:12px;
+      text-align:center; box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+    .summary-card span{ display:block; font-size:20px; margin-top:4px; }
+    .list{
+      max-height:400px; overflow:auto;
+    }
+    .item-card{
+      background:rgba(255,255,255,.85); margin:8px 0; padding:12px;
+      border-radius:12px; box-shadow:0 6px 16px rgba(0,0,0,.15);
+      transition:.25s;
+    }
+    .item-card:hover{ transform:scale(1.02); }
+    .item-header{ display:flex; justify-content:space-between; align-items:center; }
+    .item-desc{ font-size:18px; }
+    .item-amount{ font-size:18px; }
+    .allowance{ color:#2e8b57; }
+    .saving{ color:#006400; }
+    .spending{ color:#b22222; }
+    .item-meta{ font-size:14px; opacity:.8; margin-top:6px; }
+    .delete{
+      background:#ff6b6b; color:#fff; border:none; border-radius:8px; padding:6px 10px; cursor:pointer;
+    }
+  </style>
+</head>
+<body>
+  <script>
+    (function(){
+      const count=12;
+      for(let i=0;i<count;i++){
+        const s=document.createElement('div');
+        s.className='shape';
+        const size=Math.random()*180+80;
+        s.style.width=size+'px'; s.style.height=size+'px';
+        s.style.left=Math.random()*window.innerWidth+'px';
+        s.style.top=Math.random()*window.innerHeight+'px';
+        s.style.animationDuration=(14+Math.random()*18)+'s';
+        s.style.animationDelay=(Math.random()*6)+'s';
+        document.body.appendChild(s);
+      }
+    })();
+  </script>
+
+  <header>
+    <h1>Budget Tracker</h1>
+  </header>
+  <div class="app">
+    <div class="form">
+      <input id="desc" type="text" placeholder="Description">
+      <input id="amount" type="number" placeholder="Amount">
+      <select id="type">
+        <option value="allowance">Allowance</option>
+        <option value="spending">Spending</option>
+        <option value="saving">Saving</option>
+      </select>
+      <button id="addBtn">Add</button>
+    </div>
+    <div class="summary">
+      <div class="summary-card">Allowance<span id="allowanceTotal">0</span></div>
+      <div class="summary-card">Spending<span id="spendingTotal">0</span></div>
+      <div class="summary-card">Savings<span id="savingTotal">0</span></div>
+    </div>
+    <div class="list" id="list"></div>
+  </div>
+
+  <script>
+    let data = JSON.parse(localStorage.getItem('budgetData')||'[]');
+    const desc=document.getElementById('desc');
+    const amount=document.getElementById('amount');
+    const type=document.getElementById('type');
+    const addBtn=document.getElementById('addBtn');
+    const list=document.getElementById('list');
+    const allowanceTotal=document.getElementById('allowanceTotal');
+    const spendingTotal=document.getElementById('spendingTotal');
+    const savingTotal=document.getElementById('savingTotal');
+
+    function render(){
+      list.innerHTML='';
+      let allowance=0, spending=0, saving=0;
+      data.forEach((item,i)=>{
+        const div=document.createElement('div');
+        div.className='item-card';
+        const colorClass=item.type;
+        div.innerHTML=`
+          <div class="item-header">
+            <div class="item-desc">${item.desc}</div>
+            <div class="item-amount ${colorClass}">${item.amount}</div>
+            <button class="delete">X</button>
+          </div>
+          <div class="item-meta">Type: ${item.type} • Date: ${item.date}</div>
+        `;
+        div.querySelector('.delete').onclick=()=>{
+          data.splice(i,1);
+          save();
+        };
+        list.appendChild(div);
+        if(item.type==='allowance') allowance+=item.amount;
+        if(item.type==='spending') spending+=item.amount;
+        if(item.type==='saving') saving+=item.amount;
+      });
+      allowanceTotal.textContent=allowance;
+      spendingTotal.textContent=spending;
+      savingTotal.textContent=saving;
+    }
+    function save(){
+      localStorage.setItem('budgetData',JSON.stringify(data));
+      render();
+    }
+    addBtn.onclick=()=>{
+      const d=desc.value.trim();
+      const a=parseFloat(amount.value);
+      const t=type.value;
+      if(!d||isNaN(a)) return;
+      const date=new Date().toLocaleDateString();
+      data.push({desc:d,amount:a,type:t,date:date});
+      desc.value=''; amount.value='';
+      save();
+    };
+    render();
+  </script>
+</body>
+</html>
